@@ -49,6 +49,10 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew installDebug
 - projectM is built from source as a static library with `-O3` (without it the CPU-side expression
   evaluator caps the Shield at ~22 fps; with it, 50–60 fps at 1080p).
 
+## License
+This app's own code is MIT licensed (see [LICENSE](LICENSE)). The bundled third-party components keep
+their own licenses:
+
 ## Third-party licenses
 - **projectM** ([third_party/projectm](third_party/projectm)): LGPL-2.1. It's linked statically. The full source
   and build scripts for this app are in this repo, so you can rebuild it against a modified projectM.
