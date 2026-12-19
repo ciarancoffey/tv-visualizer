@@ -1,0 +1,62 @@
+# TV Visualizer
+
+Milkdrop-style visuals (projectM 4.1.8 + the Cream of the Crop preset pack) for Android TV,
+driven by whatever is playing on the device, e.g. the Spotify TV app on an NVIDIA Shield.
+
+Audio comes from Android's AudioPlaybackCapture API (Spotify TV allows capture), so the app needs
+`RECORD_AUDIO` plus a MediaProjection token. OLED-friendly: no permanent UI, labels fade in at
+random positions and disappear.
+
+![Milkdrop preset reacting to Spotify on the Shield](docs/screenshots/circuit.webp)
+
+| | |
+|---|---|
+| ![](docs/screenshots/tunnel.webp) | ![](docs/screenshots/rings.webp) |
+| ![Preset name fades in at a random spot](docs/screenshots/preset-label.webp) | ![The first capture spike: raw spectrum from Spotify](docs/screenshots/capture-spike.webp) |
+
+## Install
+Grab `tv-visualizer-*.apk` from [Releases](../../releases) and sideload it:
+```sh
+adb connect <shield-ip>:5555
+adb install tv-visualizer-*.apk
+```
+Then run the one-time setup below.
+
+## Remote
+| Button | Action |
+|---|---|
+| ◀ / ▶ | previous / next preset |
+| OK | lock / unlock current preset |
+| ▲ | show current preset name |
+| Back | exit |
+
+Presets otherwise shuffle every 30s with a 4s blend.
+
+## Build
+Needs JDK 17, Android SDK with NDK 29.0.14206865 and CMake 3.31.6 (`local.properties` → `sdk.dir`).
+
+```sh
+git submodule update --init --recursive --depth 1   # projectM v4.1.8 + preset packs
+./scripts/make-presets.sh
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew installDebug
+```
+
+## How it works
+- `CaptureService` holds a MediaProjection and reads 48 kHz float stereo via `AudioPlaybackCaptureConfiguration`
+  (USAGE_MEDIA/GAME/UNKNOWN). The global `Visualizer(0)` doesn't work on the Shield because Spotify plays to
+  an `AUDIO_DEVICE_OUT_BUS` output, not the primary mix.
+- PCM is queued in native code and handed to projectM on the GL thread (`app/src/main/cpp/tvviz.cpp`).
+- projectM is built from source as a static library with `-O3` (without it the CPU-side expression
+  evaluator caps the Shield at ~22 fps; with it, 50–60 fps at 1080p).
+
+## Licenses
+projectM is LGPL-2.1; the Cream of the Crop presets and texture pack carry their own licenses (see the
+submodules). Check them before distributing builds publicly.
+
+## First-time device setup
+Skip the screen-capture consent prompt and pre-grant audio:
+```sh
+adb shell appops set ie.ccoffey.tvviz PROJECT_MEDIA allow
+adb shell pm grant ie.ccoffey.tvviz android.permission.RECORD_AUDIO
+```
+The first launch after each install unpacks ~9.8k presets (~10s).
