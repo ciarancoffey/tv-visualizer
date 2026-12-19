@@ -49,9 +49,14 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew installDebug
 - projectM is built from source as a static library with `-O3` (without it the CPU-side expression
   evaluator caps the Shield at ~22 fps; with it, 50–60 fps at 1080p).
 
-## Licenses
-projectM is LGPL-2.1; the Cream of the Crop presets and texture pack carry their own licenses (see the
-submodules). Check them before distributing builds publicly.
+## Third-party licenses
+- **projectM** ([third_party/projectm](third_party/projectm)): LGPL-2.1. It's linked statically. The full source
+  and build scripts for this app are in this repo, so you can rebuild it against a modified projectM.
+- **Cream of the Crop presets**: most Milkdrop presets were released without a license. The projectM team
+  treats them as effectively public domain and removes presets on request; see the pack's
+  [LICENSE.md](https://github.com/projectM-visualizer/presets-cream-of-the-crop/blob/master/LICENSE.md).
+- **Milkdrop texture pack**: the textures shipped with Milkdrop plus ones that common presets use. The
+  pack recommends bundling it in apps that ship presets.
 
 ## First-time device setup
 Skip the screen-capture consent prompt and pre-grant audio:
