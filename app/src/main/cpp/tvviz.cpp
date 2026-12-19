@@ -47,8 +47,7 @@ extern "C" {
 
 JNIEXPORT jlong JNICALL
 Java_ie_ccoffey_tvviz_ProjectM_nativeCreate(JNIEnv* env, jclass, jint w, jint h,
-                                             jstring presetDir, jstring textureDir,
-                                             jdouble presetSeconds) {
+                                             jstring textureDir, jdouble presetSeconds) {
     auto* v = new Viz();
     v->pm = projectm_create();
     if (!v->pm) { LOG("projectm_create failed (no GL context?)"); delete v; return 0; }
@@ -66,12 +65,38 @@ Java_ie_ccoffey_tvviz_ProjectM_nativeCreate(JNIEnv* env, jclass, jint w, jint h,
 
     v->playlist = projectm_playlist_create(v->pm);
     projectm_playlist_set_preset_switched_event_callback(v->playlist, onPresetSwitched, v);
-    uint32_t n = projectm_playlist_add_path(v->playlist, str(env, presetDir).c_str(), true, false);
-    projectm_playlist_set_shuffle(v->playlist, true);
     projectm_playlist_set_retry_count(v->playlist, 10);
-    LOG("projectM %s ready, %u presets, %dx%d", projectm_get_version_string(), n, w, h);
-    if (n > 0) projectm_playlist_play_next(v->playlist, true);
+    char* version = projectm_get_version_string();
+    LOG("projectM %s ready, %dx%d", version, w, h);
+    projectm_free_string(version);
     return reinterpret_cast<jlong>(v);
+}
+
+// Replace the playlist. start >= 0 jumps to that preset, otherwise plays the next (random if shuffling).
+JNIEXPORT jint JNICALL
+Java_ie_ccoffey_tvviz_ProjectM_nativeSetPresets(JNIEnv* env, jclass, jlong h, jobjectArray files,
+                                                 jint start, jboolean shuffle, jboolean hardCut) {
+    auto* v = self(h);
+    jsize n = env->GetArrayLength(files);
+    std::vector<std::string> paths;
+    paths.reserve(n);
+    for (jsize i = 0; i < n; i++) {
+        auto js = static_cast<jstring>(env->GetObjectArrayElement(files, i));
+        paths.push_back(str(env, js));
+        env->DeleteLocalRef(js);
+    }
+    std::vector<const char*> ptrs;
+    ptrs.reserve(n);
+    for (auto& p : paths) ptrs.push_back(p.c_str());
+
+    projectm_playlist_clear(v->playlist);
+    uint32_t added = projectm_playlist_add_presets(v->playlist, ptrs.data(), ptrs.size(), false);
+    projectm_playlist_set_shuffle(v->playlist, shuffle);
+    if (added == 0) return 0;
+    if (start >= 0 && static_cast<uint32_t>(start) < added) projectm_playlist_set_position(v->playlist, start, hardCut);
+    else projectm_playlist_play_next(v->playlist, hardCut);
+    LOG("playlist: %u presets, start=%d, shuffle=%d", added, start, shuffle);
+    return static_cast<jint>(added);
 }
 
 JNIEXPORT void JNICALL

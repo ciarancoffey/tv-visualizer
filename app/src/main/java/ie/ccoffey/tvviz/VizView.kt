@@ -7,7 +7,12 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 /** GLSurfaceView hosting projectM. PCM arrives from AudioBus on the capture thread. */
-class VizView(ctx: Context, private val presetDir: String, private val textureDir: String) :
+class VizView(
+    ctx: Context,
+    private val textureDir: String,
+    /** Called on the GL thread each time projectM is (re)created, to load the playlist. */
+    private val onCreated: (ProjectM) -> Unit,
+) :
     GLSurfaceView(ctx), GLSurfaceView.Renderer {
 
     @Volatile var pm: ProjectM? = null
@@ -30,8 +35,8 @@ class VizView(ctx: Context, private val presetDir: String, private val textureDi
     override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) {
         val p = pm
         if (p == null) {
-            pm = ProjectM.create(w, h, presetDir, textureDir, PRESET_SECONDS)
-            if (pm == null) Log.e(TAG, "projectM init failed")
+            pm = ProjectM.create(w, h, textureDir, PRESET_SECONDS)
+            pm?.let(onCreated) ?: Log.e(TAG, "projectM init failed")
             AudioBus.sink = AudioBus.PcmSink { s, n -> pm?.addPcm(s, n) }
         } else p.resize(w, h)
     }

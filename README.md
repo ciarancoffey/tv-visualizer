@@ -28,9 +28,18 @@ Then run the one-time setup below.
 | ◀ / ▶ | previous / next preset |
 | OK | lock / unlock current preset |
 | ▲ | show current preset name |
-| Back | exit |
+| ▼ or Menu | open the preset browser |
+| Back | close menu / exit |
 
-Presets otherwise shuffle every 30s with a 4s blend.
+By default every preset shuffles, changing every 30 s with a 4 s blend.
+
+### Preset browser
+Browse the Cream of the Crop folders: **Category → Style → Preset** (e.g. Waveform → Spectrum → …).
+- **Shuffle …** at the top of each level shuffles only that category or style.
+- **Picking a preset** plays and locks it. ◀ / ▶ then step through that style in order. The menu stays
+  open so you can preview presets one after another.
+- In the menu: ▲▼ move, OK / ▶ select, ◀ / Back go up a level. It closes itself after 20 s idle.
+- The choice is remembered between launches.
 
 ## Build
 Needs JDK 17, Android SDK with NDK 29.0.14206865 and CMake 3.31.6 (`local.properties` → `sdk.dir`).
